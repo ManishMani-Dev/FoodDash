@@ -45,6 +45,13 @@ Focus on `PlaceOrder`.
 - `api-gateway/internal/handler/ws_handler.go` is the **WebSocket** path for live driver-location tracking (full duplex).
 - **Idea:** SSE for one-way server→client status pushes; WebSocket for bidirectional location streaming. Both are just long-lived HTTP connections fed by channels.
 
+## 6b. Customer support — all three push patterns in one feature
+Read `api-gateway/internal/handler/support_handler.go` then `webhooks.go`.
+- **WebSocket** `/support/tickets/{id}/chat` is *true full-duplex* (both sides type) — contrast with the driver WS where only one side writes. Note the reader-loop + writer-goroutine pair on one socket.
+- **SSE** `/support/agent/feed` pushes every support event to agent dashboards (the support-side twin of the order-status stream).
+- **Webhooks** invert the direction entirely: instead of a client connecting to us, *we* POST signed (HMAC-SHA256) events to externally-registered URLs with retries — the standard third-party integration pattern.
+- **Idea:** SSE/WebSocket are inbound long-lived connections; a webhook is an *outbound* call you make. Same events, three delivery shapes, each with its own RBAC (`customer` owns their ticket; `support`/`admin` see the feed + manage webhooks). Full walkthrough: [CUSTOMER_SUPPORT.md](CUSTOMER_SUPPORT.md).
+
 ## 7. Run it and trace one order
 ```bash
 docker compose up --build
@@ -57,6 +64,7 @@ Then open the Kafka UI (`:8081`) and RabbitMQ admin (`:15672`) and watch the `or
 - **gRPC encoding:** JSON codec for zero-setup → regenerate with `protoc` for protobuf binary (the `.proto` files are ready).
 - **Event delivery:** best-effort publish → add the **transactional outbox** pattern so a DB commit and its event are atomic.
 - **RabbitMQ failures:** requeue-on-error → add a **dead-letter queue** for poison messages and bounded retries.
+- **Support state & webhooks:** in-memory tickets + in-process webhook retries → back tickets with a `support-service` + Postgres, and enqueue webhook deliveries on **RabbitMQ** so a crash can't drop one. See [CUSTOMER_SUPPORT.md](CUSTOMER_SUPPORT.md).
 - **Observability:** structured logs are here → add OpenTelemetry tracing + Prometheus metrics + Grafana.
 - **Resilience:** add timeouts/retries/circuit-breakers on inter-service gRPC calls (e.g. via interceptors).
 - **Deployment:** Compose for local → Kubernetes manifests/Helm for real (this maps directly onto the k8s guide you have).

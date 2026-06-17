@@ -44,11 +44,20 @@ The authoritative policy is `api-gateway/internal/handler/router.go`. Summary:
 | `/driver/orders/{id}/location` | GET (WS) | driver |
 | `/driver/orders/{id}/status` | PATCH | driver |
 | `/admin/orders/{id}/status` | PATCH | admin |
+| `/support/tickets` | POST | customer |
+| `/support/tickets`, `/support/tickets/{id}` | GET | customer (own) / support / admin |
+| `/support/tickets/{id}/messages` | POST | customer (owner) / support / admin |
+| `/support/tickets/{id}/chat` | GET (WS) | customer (owner) / support / admin |
+| `/support/tickets/{id}/close` | PATCH | support / admin |
+| `/support/agent/feed` | GET (SSE) | support / admin |
+| `/support/webhooks`, `/support/webhooks/{id}` | POST/GET/DELETE | support / admin |
+
+The **`support`** role (customer-support agent) was added for the support subsystem — see [CUSTOMER_SUPPORT.md](CUSTOMER_SUPPORT.md). Like `admin`, support agents would be provisioned out-of-band in production; the demo allows `support` self-signup only so it stays runnable.
 
 ## Two layers of authorization
 
 1. **Role-level (coarse):** `RequireRole(...)` middleware on the route — "is this role allowed to call this endpoint at all?"
-2. **Resource-level (fine):** inside handlers/services — "does THIS order belong to THIS customer?" See `GetOrder` in `order_handler.go`, which rejects a customer reading someone else's order even though their role is allowed to read orders generally.
+2. **Resource-level (fine):** inside handlers/services — "does THIS order belong to THIS customer?" See `GetOrder` in `order_handler.go`, which rejects a customer reading someone else's order even though their role is allowed to read orders generally. The support subsystem applies the same split: `canAccessTicket` in `support_handler.go` lets agents reach any ticket but restricts a customer to their own — including before a WebSocket chat upgrade.
 
 This two-layer split is the standard production pattern. Coarse checks at the edge fail fast and cheap; fine checks near the data are the only place that can see ownership.
 

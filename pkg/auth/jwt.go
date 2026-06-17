@@ -18,6 +18,7 @@ const (
 	RoleCustomer   Role = "customer"
 	RoleRestaurant Role = "restaurant"
 	RoleDriver     Role = "driver"
+	RoleSupport    Role = "support" // customer-support agent (tickets, live chat)
 	RoleAdmin      Role = "admin"
 )
 

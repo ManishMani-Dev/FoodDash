@@ -1,7 +1,9 @@
 package middleware
 
 import (
+	"bufio"
 	"log/slog"
+	"net"
 	"net/http"
 	"sync"
 	"time"
@@ -32,6 +34,27 @@ func (w *statusWriter) WriteHeader(code int) {
 	w.status = code
 	w.ResponseWriter.WriteHeader(code)
 }
+
+// Flush and Unwrap keep streaming and connection-hijacking working THROUGH this
+// wrapper. Without them, wrapping the ResponseWriter hides the underlying
+// writer's http.Flusher (needed for SSE) and http.Hijacker (needed for the
+// WebSocket upgrade, reached via http.ResponseController's Unwrap convention).
+func (w *statusWriter) Flush() {
+	if f, ok := w.ResponseWriter.(http.Flusher); ok {
+		f.Flush()
+	}
+}
+
+// Hijack forwards to the underlying writer so the WebSocket upgrade works — the
+// websocket library asserts http.Hijacker directly on the (wrapped) writer.
+func (w *statusWriter) Hijack() (net.Conn, *bufio.ReadWriter, error) {
+	if hj, ok := w.ResponseWriter.(http.Hijacker); ok {
+		return hj.Hijack()
+	}
+	return nil, nil, http.ErrNotSupported
+}
+
+func (w *statusWriter) Unwrap() http.ResponseWriter { return w.ResponseWriter }
 
 // RateLimiter is a tiny token-bucket per client IP. Production systems use
 // Redis-backed limiters, but this shows the concept and is concurrency-safe.

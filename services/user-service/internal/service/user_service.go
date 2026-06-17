@@ -80,7 +80,9 @@ func (s *UserService) issue(u *repository.User) (*AuthResult, error) {
 
 func validRole(r string) bool {
 	switch auth.Role(r) {
-	case auth.RoleCustomer, auth.RoleRestaurant, auth.RoleDriver:
+	case auth.RoleCustomer, auth.RoleRestaurant, auth.RoleDriver, auth.RoleSupport:
+		// 'support' is self-assignable here only to keep the demo runnable; in
+		// production you'd provision support agents out-of-band like admin.
 		return true // admin is not self-assignable via signup
 	}
 	return false

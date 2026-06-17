@@ -475,7 +475,12 @@ browsers — one goroutine per connection, fed by a channel.
 > this codebase (SSE hub, WebSocket handlers) are built on exactly that.
 
 You may also meet `sync.Mutex` (a lock) and `select` (wait on multiple channels at once)
-in the streaming code — both are standard-library tools for the same job.
+in the streaming code — both are standard-library tools for the same job. The
+customer-support chat (`api-gateway/internal/handler/support_handler.go`) is a great
+second example: each connection runs a **reader loop** and a **writer goroutine** over one
+WebSocket, a `sync.RWMutex` guards the in-memory ticket/room maps, and `select` with a
+`default:` does non-blocking fan-out (drop a frame rather than stall everyone). See
+[CUSTOMER_SUPPORT.md](CUSTOMER_SUPPORT.md).
 
 ---
 
@@ -626,4 +631,3 @@ variation on these four layers.
 
 Now go back to [LEARNING_PATH.md](LEARNING_PATH.md) and read the real code. You have
 every concept you need.
-</content>

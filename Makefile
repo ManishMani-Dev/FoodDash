@@ -1,4 +1,4 @@
-.PHONY: up down logs demo tidy build clean
+.PHONY: up down logs demo support-demo tidy build clean
 
 up:            ## Build and start everything
 	docker compose up --build
@@ -20,6 +20,9 @@ logs-order:    ## Tail just the order-service (watch events + workers)
 
 demo:          ## Run the end-to-end demo (needs the stack up + curl + jq)
 	./scripts/demo.sh
+
+support-demo:  ## Run the customer-support demo (tickets, chat, SSE feed, webhooks)
+	./scripts/support-demo.sh
 
 tidy:          ## Regenerate go.sum locally (needs Go + internet)
 	go mod tidy

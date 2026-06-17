@@ -18,6 +18,8 @@ func Router(
 	h *Handler,
 	ws *WSHub,
 	sse *SSEProxy,
+	support *SupportHub,
+	webhooks *WebhookManager,
 	authMW *middleware.Authenticator,
 	log *slog.Logger,
 ) http.Handler {
@@ -75,6 +77,45 @@ func Router(
 			r.Group(func(r chi.Router) {
 				r.Use(authMW.RequireRole(auth.RoleAdmin))
 				r.Patch("/admin/orders/{id}/status", h.UpdateOrderStatus)
+			})
+
+			// ---- Customer support (WebSocket chat + SSE feed + webhooks) ----
+			// Each line shows the role(s) allowed; resource-level ownership
+			// (a customer only their own ticket) is enforced inside the handlers.
+			r.Route("/support", func(r chi.Router) {
+				// Customers open tickets.
+				r.With(authMW.RequireRole(auth.RoleCustomer)).
+					Post("/tickets", support.CreateTicket)
+
+				// View tickets: customer (own, filtered in handler), or any agent.
+				r.With(authMW.RequireRole(auth.RoleCustomer, auth.RoleSupport, auth.RoleAdmin)).
+					Get("/tickets", support.ListTickets)
+				r.With(authMW.RequireRole(auth.RoleCustomer, auth.RoleSupport, auth.RoleAdmin)).
+					Get("/tickets/{id}", support.GetTicket)
+
+				// Post a chat line over REST (owner customer or any agent).
+				r.With(authMW.RequireRole(auth.RoleCustomer, auth.RoleSupport, auth.RoleAdmin)).
+					Post("/tickets/{id}/messages", support.PostMessage)
+
+				// Live chat over WebSocket (owner customer or any agent).
+				r.With(authMW.RequireRole(auth.RoleCustomer, auth.RoleSupport, auth.RoleAdmin)).
+					Get("/tickets/{id}/chat", support.Chat)
+
+				// Agents close tickets.
+				r.With(authMW.RequireRole(auth.RoleSupport, auth.RoleAdmin)).
+					Patch("/tickets/{id}/close", support.CloseTicket)
+
+				// Agent dashboard live feed over SSE (agents only).
+				r.With(authMW.RequireRole(auth.RoleSupport, auth.RoleAdmin)).
+					Get("/agent/feed", support.AgentFeed)
+
+				// Outbound webhook management (agents/admin — integration concern).
+				r.Group(func(r chi.Router) {
+					r.Use(authMW.RequireRole(auth.RoleSupport, auth.RoleAdmin))
+					r.Post("/webhooks", webhooks.Register)
+					r.Get("/webhooks", webhooks.List)
+					r.Delete("/webhooks/{id}", webhooks.Delete)
+				})
 			})
 		})
 	})

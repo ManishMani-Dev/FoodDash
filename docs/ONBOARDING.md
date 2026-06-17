@@ -98,6 +98,21 @@ This script walks the **entire system** in ~30 seconds and narrates each step:
 
 If you see the status transitions stream in step 7, **everything works**. 🎉
 
+### Bonus: the customer-support demo
+
+There's a second script that exercises the **customer-support subsystem** — live chat
+(WebSocket), the agent dashboard feed (SSE), and outbound webhooks, all with RBAC:
+
+```bash
+./scripts/support-demo.sh
+# Optional — see a real signed webhook delivery (e.g. grab a URL from webhook.site):
+#   WEBHOOK_URL=https://webhook.site/<your-id> ./scripts/support-demo.sh
+```
+
+It opens a ticket as a customer, exchanges messages, watches the agent SSE feed, proves
+the RBAC boundary (a customer is `403` on the agent feed), and registers a webhook. The
+full walkthrough is in [CUSTOMER_SUPPORT.md](CUSTOMER_SUPPORT.md).
+
 ---
 
 ## 4. Look under the hood (the two web UIs)
@@ -227,10 +242,11 @@ services together (each line is prefixed with the service name).
    through the codebase layer by layer so you're never dropped in the middle.
 3. **Understand auth** → [RBAC.md](RBAC.md) explains JWT, roles, and the two layers of
    authorization.
-4. **New to Go?** → [GO_FOR_NEWCOMERS.md](GO_FOR_NEWCOMERS.md) teaches the language using
+4. **Real-time + integrations** → [CUSTOMER_SUPPORT.md](CUSTOMER_SUPPORT.md) walks the
+   WebSocket chat, SSE agent feed, and webhook patterns added for customer support.
+5. **New to Go?** → [GO_FOR_NEWCOMERS.md](GO_FOR_NEWCOMERS.md) teaches the language using
    this exact codebase as the textbook.
 
 Welcome aboard — once the demo streams those status updates, you've already touched
 REST, JWT, gRPC, Kafka, RabbitMQ, and SSE in a single run. Now go read how it works.
-</content>
 </invoke>

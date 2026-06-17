@@ -15,6 +15,7 @@ REST, WebSocket, Server-Sent Events, gRPC (inter-service), Kafka (event streamin
 | **[docs/GO_FOR_NEWCOMERS.md](docs/GO_FOR_NEWCOMERS.md)** | You're new to Go and want the language + this codebase's idioms explained file-by-file. |
 | **[docs/LEARNING_PATH.md](docs/LEARNING_PATH.md)** | You want the *order* to read the code so it builds up layer by layer. |
 | **[docs/RBAC.md](docs/RBAC.md)** | You need to understand auth: JWT, roles, and the two layers of authorization. |
+| **[docs/CUSTOMER_SUPPORT.md](docs/CUSTOMER_SUPPORT.md)** | The customer-support subsystem: WebSocket chat, SSE agent feed, and outbound webhooks (with RBAC). |
 
 ---
 
@@ -26,9 +27,10 @@ REST, WebSocket, Server-Sent Events, gRPC (inter-service), Kafka (event streamin
 | **gRPC** | Gateway → services, service → service | Typed, fast, schema-enforced internal calls |
 | **Kafka** | `order.placed`, `order.status_changed` events | Durable event log; many consumers; replayable |
 | **RabbitMQ** | Driver-assignment + email/SMS task queue | Work queue with acks/retries; "do this job" |
-| **WebSocket** | Driver location ↔ live order tracking | Bidirectional, persistent |
-| **SSE** | Order status push to the customer's browser | One-way server→client, auto-reconnect, simple |
-| **JWT + RBAC** | Every protected endpoint | Stateless auth; `customer` / `restaurant` / `admin` / `driver` roles |
+| **WebSocket** | Driver location ↔ live tracking; **customer-support live chat** | Bidirectional, persistent |
+| **SSE** | Order status push to the customer; **support agent dashboard feed** | One-way server→client, auto-reconnect, simple |
+| **Webhooks** | Support events → external systems (CRM/Slack/partners) | Outbound, HMAC-signed, retried — *we* call *them* |
+| **JWT + RBAC** | Every protected endpoint | Stateless auth; `customer` / `restaurant` / `driver` / `support` / `admin` roles |
 
 ---
 
@@ -151,6 +153,9 @@ curl http://localhost:8080/healthz  # -> ok
 # 3. Run the demo: signup → login → browse → RBAC check → order → live SSE tracking
 ./scripts/demo.sh                   # or:  make demo
 
+# 3b. Run the customer-support demo: ticket → live messages → SSE feed → webhooks → RBAC
+./scripts/support-demo.sh
+
 # UIs to watch the async machinery in real time:
 #   Kafka UI:        http://localhost:8081
 #   RabbitMQ admin:  http://localhost:15672  (guest/guest)
@@ -165,6 +170,7 @@ make logs          # tail all logs
 make logs-order    # tail just the order-service (watch events + workers)
 make ps            # list running containers + health
 make demo          # run the end-to-end demo
+make support-demo  # run the customer-support demo (tickets, chat, SSE feed, webhooks)
 make down          # stop & remove containers (keeps DB data)
 make down-volumes  # stop & WIPE database volumes (fresh start)
 ```
@@ -180,6 +186,7 @@ fooddash/
 ├── go.mod                    # one Go module for the whole repo
 ├── .env.example              # env vars for running a service outside Docker
 ├── scripts/demo.sh           # end-to-end walkthrough (signup → order → track)
+├── scripts/support-demo.sh   # customer-support walkthrough (ticket → chat → SSE → webhooks)
 ├── proto/                    # service contracts (.proto) + hand-written *pb message structs
 │   ├── user.proto  / userpb/
 │   ├── restaurant.proto / restaurantpb/
@@ -191,8 +198,10 @@ fooddash/
 │   ├── kafkabus/             # Kafka producer/consumer wrapper
 │   ├── rabbitmq/             # RabbitMQ publish/consume wrapper
 │   └── logger/               # structured slog logger
-├── api-gateway/              # the only public entry point (REST → gRPC, auth, SSE, WS)
+├── api-gateway/              # the only public entry point (REST → gRPC, auth, SSE, WS, webhooks)
 │   └── internal/{middleware,handler,client}
+│       # handler also hosts the customer-support subsystem:
+│       #   support_handler.go (tickets, WS chat, SSE agent feed) + webhooks.go (outbound)
 └── services/
     ├── user-service/         # signup/login, JWT, roles            (gRPC :50051)
     ├── restaurant-service/   # restaurants, menus, pricing         (gRPC :50052)
@@ -225,8 +234,16 @@ All application routes are served by the **api-gateway** at `http://localhost:80
 | `GET` | `/api/v1/driver/orders/{id}/location` | driver | **WebSocket** push driver location |
 | `PATCH` | `/api/v1/driver/orders/{id}/status` | driver | Update delivery status |
 | `PATCH` | `/api/v1/admin/orders/{id}/status` | admin | Override any order's status |
+| `POST` | `/api/v1/support/tickets` | customer | Open a support ticket |
+| `GET` | `/api/v1/support/tickets` | customer / support / admin | List tickets (customer sees own) |
+| `GET` | `/api/v1/support/tickets/{id}` | owner / support / admin | Get one ticket |
+| `POST` | `/api/v1/support/tickets/{id}/messages` | owner / support / admin | Post a chat line (REST) |
+| `GET` | `/api/v1/support/tickets/{id}/chat` | owner / support / admin | **WebSocket** live chat |
+| `PATCH` | `/api/v1/support/tickets/{id}/close` | support / admin | Close a ticket |
+| `GET` | `/api/v1/support/agent/feed` | support / admin | **SSE** agent dashboard feed |
+| `POST`/`GET`/`DELETE` | `/api/v1/support/webhooks[/{id}]` | support / admin | Manage outbound webhooks |
 
-See [docs/RBAC.md](docs/RBAC.md) for how roles and ownership checks are enforced.
+See [docs/RBAC.md](docs/RBAC.md) for how roles and ownership checks are enforced, and [docs/CUSTOMER_SUPPORT.md](docs/CUSTOMER_SUPPORT.md) for the support subsystem in depth.
 
 ---
 
@@ -285,12 +302,14 @@ flowchart TB
         CU[customer] 
         RE[restaurant]
         DR[driver]
+        SU[support]
         AD[admin]
     end
-    CU -->|place/track own orders| OEP[Order endpoints]
+    CU -->|place/track own orders; open/chat own support tickets| OEP[Order + own-ticket endpoints]
     RE -->|manage own menu, accept orders| MEP[Menu + order-accept endpoints]
     DR -->|update delivery status, push location| DEP[Driver endpoints]
+    SU -->|handle any ticket, agent feed, webhooks| SEP[Support endpoints]
     AD -->|everything| ALL[All endpoints]
 ```
 
-JWT carries `sub` (user id) and `role`. The gateway's `RequireRole(...)` middleware enforces access per route. Resource-level checks (e.g. "this order belongs to this customer") happen in the service layer.
+JWT carries `sub` (user id) and `role` (`customer` / `restaurant` / `driver` / `support` / `admin`). The gateway's `RequireRole(...)` middleware enforces access per route. Resource-level checks (e.g. "this order belongs to this customer", "this support ticket belongs to this customer") happen in the service/handler layer.

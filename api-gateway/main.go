@@ -44,8 +44,10 @@ func main() {
 	h := handler.New(clients)
 	ws := handler.NewWSHub()
 	sse := handler.NewSSEProxy(env("NOTIFICATION_BASE_URL", "http://localhost:8090"))
+	webhooks := handler.NewWebhookManager(log)
+	support := handler.NewSupportHub(webhooks, log)
 
-	router := handler.Router(h, ws, sse, authMW, log)
+	router := handler.Router(h, ws, sse, support, webhooks, authMW, log)
 
 	addr := env("HTTP_ADDR", ":8080")
 	srv := &http.Server{
