@@ -1,0 +1,158 @@
+name: fooddash
+
+# One command brings up the whole system:  docker compose up --build
+# Infra (Postgres x3, Kafka, RabbitMQ) + 5 Go services + two web UIs.
+
+services:
+  # ---------------- Databases (one per service = no shared schemas) ----------------
+  users-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: users
+    ports: ["5432:5432"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+
+  restaurants-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: restaurants
+    ports: ["5433:5432"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+
+  orders-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: orders
+    ports: ["5434:5432"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+
+  # ---------------- Kafka (event streaming) ----------------
+  zookeeper:
+    image: confluentinc/cp-zookeeper:7.6.1
+    environment:
+      ZOOKEEPER_CLIENT_PORT: 2181
+      ZOOKEEPER_TICK_TIME: 2000
+
+  kafka:
+    image: confluentinc/cp-kafka:7.6.1
+    depends_on: [zookeeper]
+    ports: ["9092:9092"]
+    environment:
+      KAFKA_BROKER_ID: 1
+      KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
+      # Two listeners: internal (for services in the compose network) and host (for you).
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: INTERNAL:PLAINTEXT,HOST:PLAINTEXT
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka:29092,HOST://localhost:9092
+      KAFKA_LISTENERS: INTERNAL://0.0.0.0:29092,HOST://0.0.0.0:9092
+      KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
+    healthcheck:
+      test: ["CMD-SHELL", "kafka-topics --bootstrap-server localhost:9092 --list || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  kafka-ui:
+    image: provectuslabs/kafka-ui:latest
+    depends_on: [kafka]
+    ports: ["8081:8080"]
+    environment:
+      KAFKA_CLUSTERS_0_NAME: local
+      KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka:29092
+
+  # ---------------- RabbitMQ (task queue) ----------------
+  rabbitmq:
+    image: rabbitmq:3.13-management-alpine
+    ports:
+      - "5672:5672"   # AMQP
+      - "15672:15672" # management UI (guest/guest)
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # ---------------- Go services ----------------
+  user-service:
+    build:
+      context: .
+      dockerfile: services/user-service/Dockerfile
+    depends_on:
+      users-db: { condition: service_healthy }
+    environment:
+      DATABASE_URL: postgres://postgres:postgres@users-db:5432/users?sslmode=disable
+      GRPC_ADDR: ":50051"
+      JWT_SECRET: super-secret-shared-key
+
+  restaurant-service:
+    build:
+      context: .
+      dockerfile: services/restaurant-service/Dockerfile
+    depends_on:
+      restaurants-db: { condition: service_healthy }
+    environment:
+      DATABASE_URL: postgres://postgres:postgres@restaurants-db:5432/restaurants?sslmode=disable
+      GRPC_ADDR: ":50052"
+
+  order-service:
+    build:
+      context: .
+      dockerfile: services/order-service/Dockerfile
+    depends_on:
+      orders-db: { condition: service_healthy }
+      kafka: { condition: service_healthy }
+      rabbitmq: { condition: service_healthy }
+      restaurant-service: { condition: service_started }
+    environment:
+      DATABASE_URL: postgres://postgres:postgres@orders-db:5432/orders?sslmode=disable
+      GRPC_ADDR: ":50053"
+      RESTAURANT_GRPC_ADDR: restaurant-service:50052
+      KAFKA_BROKERS: kafka:29092
+      RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672/
+
+  notification-service:
+    build:
+      context: .
+      dockerfile: services/notification-service/Dockerfile
+    depends_on:
+      kafka: { condition: service_healthy }
+    environment:
+      HTTP_ADDR: ":8090"
+      KAFKA_BROKERS: kafka:29092
+
+  api-gateway:
+    build:
+      context: .
+      dockerfile: api-gateway/Dockerfile
+    depends_on:
+      user-service: { condition: service_started }
+      restaurant-service: { condition: service_started }
+      order-service: { condition: service_started }
+      notification-service: { condition: service_started }
+    ports: ["8080:8080"]
+    environment:
+      HTTP_ADDR: ":8080"
+      USER_GRPC_ADDR: user-service:50051
+      RESTAURANT_GRPC_ADDR: restaurant-service:50052
+      ORDER_GRPC_ADDR: order-service:50053
+      NOTIFICATION_BASE_URL: http://notification-service:8090
+      JWT_SECRET: super-secret-shared-key

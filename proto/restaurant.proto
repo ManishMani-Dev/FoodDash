@@ -1,0 +1,58 @@
+syntax = "proto3";
+
+package restaurant;
+
+option go_package = "github.com/example/fooddash/proto/restaurantpb";
+
+service RestaurantService {
+  rpc ListRestaurants(ListRestaurantsRequest) returns (ListRestaurantsResponse);
+  rpc GetMenu(GetMenuRequest) returns (Menu);
+  rpc GetMenuItems(GetMenuItemsRequest) returns (GetMenuItemsResponse); // used by order-service to validate + price
+  rpc AddMenuItem(AddMenuItemRequest) returns (MenuItem);
+}
+
+message ListRestaurantsRequest {
+  string city = 1;
+}
+
+message ListRestaurantsResponse {
+  repeated Restaurant restaurants = 1;
+}
+
+message Restaurant {
+  string id = 1;
+  string name = 2;
+  string city = 3;
+  string owner_id = 4;
+}
+
+message GetMenuRequest {
+  string restaurant_id = 1;
+}
+
+message Menu {
+  string restaurant_id = 1;
+  repeated MenuItem items = 2;
+}
+
+message MenuItem {
+  string id = 1;
+  string restaurant_id = 2;
+  string name = 3;
+  int64 price_cents = 4; // money as integer cents — never float
+  bool available = 5;
+}
+
+message GetMenuItemsRequest {
+  repeated string ids = 1;
+}
+
+message GetMenuItemsResponse {
+  repeated MenuItem items = 1;
+}
+
+message AddMenuItemRequest {
+  string restaurant_id = 1;
+  string name = 2;
+  int64 price_cents = 3;
+}
