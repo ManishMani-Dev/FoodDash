@@ -7,18 +7,31 @@ set -euo pipefail
 
 GW="http://localhost:8080/api/v1"
 
-echo "==> 1. Sign up a CUSTOMER"
-CUST=$(curl -s -X POST "$GW/auth/signup" \
-  -H 'Content-Type: application/json' \
-  -d '{"email":"alice@example.com","password":"password123","name":"Alice","role":"customer"}')
-CUST_TOKEN=$(echo "$CUST" | jq -r .token)
+# Sign up, or log in if the account already exists, so the demo is re-runnable
+# against a persistent users DB. Prints the JWT.
+auth() { # $1=email $2=password $3=name $4=role
+  local resp token
+  resp=$(curl -s -X POST "$GW/auth/signup" -H 'Content-Type: application/json' \
+    -d "{\"email\":\"$1\",\"password\":\"$2\",\"name\":\"$3\",\"role\":\"$4\"}")
+  token=$(echo "$resp" | jq -r .token)
+  if [ "$token" = "null" ] || [ -z "$token" ]; then
+    resp=$(curl -s -X POST "$GW/auth/login" -H 'Content-Type: application/json' \
+      -d "{\"email\":\"$1\",\"password\":\"$2\"}")
+    token=$(echo "$resp" | jq -r .token)
+  fi
+  if [ "$token" = "null" ] || [ -z "$token" ]; then
+    echo "    auth failed for $1: $resp" >&2
+    exit 1
+  fi
+  echo "$token"
+}
+
+echo "==> 1. Sign up (or log in) a CUSTOMER"
+CUST_TOKEN=$(auth "alice@example.com" "password123" "Alice" "customer")
 echo "    customer token acquired: ${CUST_TOKEN:0:24}..."
 
-echo "==> 2. Sign up a RESTAURANT owner"
-REST=$(curl -s -X POST "$GW/auth/signup" \
-  -H 'Content-Type: application/json' \
-  -d '{"email":"owner@spicegarden.com","password":"password123","name":"Owner","role":"restaurant"}')
-REST_TOKEN=$(echo "$REST" | jq -r .token)
+echo "==> 2. Sign up (or log in) a RESTAURANT owner"
+REST_TOKEN=$(auth "owner@spicegarden.com" "password123" "Owner" "restaurant")
 echo "    restaurant token acquired."
 
 echo "==> 3. Browse restaurants (Kolkata) as the customer"

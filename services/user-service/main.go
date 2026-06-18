@@ -24,7 +24,7 @@ func main() {
 	log := logger.New("user-service")
 	ctx := context.Background()
 
-	dsn := config.Env("DATABASE_URL", "postgres://postgres:postgres@localhost:5432/users?sslmode=disable")
+	dsn := config.Env("DATABASE_URL", "postgres://postgres:postgres@localhost:5431/users?sslmode=disable")
 	pool, err := config.OpenPostgres(ctx, dsn)
 	if err != nil {
 		log.Error("db connect failed", "err", err)
