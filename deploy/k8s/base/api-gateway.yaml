@@ -1,0 +1,98 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: api-gateway
+  namespace: fooddash
+  labels:
+    app.kubernetes.io/name: api-gateway
+    app.kubernetes.io/part-of: fooddash
+    app.kubernetes.io/component: edge
+spec:
+  # A Deployment manages a ReplicaSet, which manages the Pods. You set the
+  # desired replica count here; the HPA below overrides it dynamically.
+  replicas: 2
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: api-gateway
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0      # zero-downtime: never drop below desired during a rollout
+      maxSurge: 1
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: api-gateway
+        app.kubernetes.io/part-of: fooddash
+        app.kubernetes.io/component: edge
+    spec:
+      containers:
+        - name: api-gateway
+          image: fooddash/api-gateway:latest   # tag is set by kustomize/CI
+          ports:
+            - { name: http, containerPort: 8080 }
+            - { name: telemetry, containerPort: 9100 }
+          envFrom:
+            - configMapRef: { name: fooddash-config }
+          env:
+            - { name: HTTP_ADDR, value: ":8080" }
+            - name: JWT_SECRET
+              valueFrom: { secretKeyRef: { name: fooddash-secrets, key: JWT_SECRET } }
+          # Liveness: restart the container if the process wedges.
+          livenessProbe:
+            httpGet: { path: /healthz, port: telemetry }
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          # Readiness: only receive traffic once wiring is complete.
+          readinessProbe:
+            httpGet: { path: /readyz, port: telemetry }
+            initialDelaySeconds: 3
+            periodSeconds: 5
+          resources:
+            requests: { cpu: "100m", memory: "64Mi" }
+            limits:   { cpu: "500m", memory: "256Mi" }
+          securityContext:
+            allowPrivilegeEscalation: false
+            runAsNonRoot: true
+            runAsUser: 65532
+            readOnlyRootFilesystem: true
+            capabilities: { drop: ["ALL"] }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: api-gateway
+  namespace: fooddash
+  labels:
+    app.kubernetes.io/name: api-gateway
+    app.kubernetes.io/part-of: fooddash
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: api-gateway
+  ports:
+    - { name: http, port: 8080, targetPort: http }
+    - { name: telemetry, port: 9100, targetPort: telemetry }
+---
+# HorizontalPodAutoscaler: scale the gateway on CPU. Good for a request-bound,
+# stateless edge service. (Queue-driven services use KEDA instead — see keda.yaml.)
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: api-gateway
+  namespace: fooddash
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: api-gateway
+  minReplicas: 2
+  maxReplicas: 10
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target: { type: Utilization, averageUtilization: 70 }
+  behavior:
+    scaleDown:
+      stabilizationWindowSeconds: 120   # avoid flapping: wait before scaling in

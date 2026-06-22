@@ -1,0 +1,69 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: notification-service
+  namespace: fooddash
+  labels:
+    app.kubernetes.io/name: notification-service
+    app.kubernetes.io/part-of: fooddash
+    app.kubernetes.io/component: worker
+spec:
+  # CAVEAT: the SSE hub is in-memory and per-pod. A browser subscribed to pod A
+  # only sees events that pod A consumed from Kafka. With >1 replica you need
+  # either sticky routing or a shared pub/sub (e.g. Redis). For the demo we keep
+  # min replicas = 1 (KEDA can still scale up under heavy lag — see keda.yaml and
+  # the caveat in docs/OBSERVABILITY.md / docs/DEPLOYMENT.md).
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: notification-service
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: notification-service
+        app.kubernetes.io/part-of: fooddash
+        app.kubernetes.io/component: worker
+    spec:
+      containers:
+        - name: notification-service
+          image: fooddash/notification-service:latest
+          ports:
+            - { name: http, containerPort: 8090 }
+            - { name: telemetry, containerPort: 9100 }
+          envFrom:
+            - configMapRef: { name: fooddash-config }   # KAFKA_BROKERS
+          env:
+            - { name: HTTP_ADDR, value: ":8090" }
+            - { name: TELEMETRY_ADDR, value: ":9100" }
+          livenessProbe:
+            httpGet: { path: /healthz, port: telemetry }
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          readinessProbe:
+            httpGet: { path: /readyz, port: telemetry }
+            initialDelaySeconds: 3
+            periodSeconds: 5
+          resources:
+            requests: { cpu: "100m", memory: "64Mi" }
+            limits:   { cpu: "500m", memory: "256Mi" }
+          securityContext:
+            allowPrivilegeEscalation: false
+            runAsNonRoot: true
+            runAsUser: 65532
+            capabilities: { drop: ["ALL"] }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: notification-service
+  namespace: fooddash
+  labels:
+    app.kubernetes.io/name: notification-service
+    app.kubernetes.io/part-of: fooddash
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: notification-service
+  ports:
+    - { name: http, port: 8090, targetPort: http }
+    - { name: telemetry, port: 9100, targetPort: telemetry }

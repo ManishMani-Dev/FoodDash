@@ -1,0 +1,23 @@
+# Non-secret configuration shared by the services. Service-to-service addresses
+# use Kubernetes DNS: <service-name>.<namespace>.svc.cluster.local (the short
+# <service-name> form works inside the same namespace).
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: fooddash-config
+  namespace: fooddash
+data:
+  # gRPC service addresses (the gateway and order-service dial these).
+  USER_GRPC_ADDR: "user-service:50051"
+  RESTAURANT_GRPC_ADDR: "restaurant-service:50052"
+  ORDER_GRPC_ADDR: "order-service:50053"
+  # HTTP endpoints.
+  NOTIFICATION_BASE_URL: "http://notification-service:8090"
+  # Messaging infra (see deploy/k8s/infra for how these are provisioned).
+  KAFKA_BROKERS: "kafka:9092"
+  RABBITMQ_URL: "amqp://guest:guest@rabbitmq:5672/"
+  # Ports each service binds.
+  TELEMETRY_ADDR: ":9100"
+  # Distributed tracing: services export OTLP spans to the OTel Collector. Unset
+  # this to disable tracing (the code no-ops when empty).
+  OTEL_EXPORTER_OTLP_ENDPOINT: "otel-collector.monitoring:4317"

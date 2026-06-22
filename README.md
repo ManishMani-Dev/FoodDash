@@ -9,6 +9,8 @@ REST, WebSocket, Server-Sent Events, gRPC (inter-service), Kafka (event streamin
 
 ## Documentation map
 
+**Application & code**
+
 | Doc | Read it when |
 |---|---|
 | **[docs/ONBOARDING.md](docs/ONBOARDING.md)** | Day one — install prerequisites, run the stack, trace your first order, learn the daily workflow. |
@@ -16,6 +18,15 @@ REST, WebSocket, Server-Sent Events, gRPC (inter-service), Kafka (event streamin
 | **[docs/LEARNING_PATH.md](docs/LEARNING_PATH.md)** | You want the *order* to read the code so it builds up layer by layer. |
 | **[docs/RBAC.md](docs/RBAC.md)** | You need to understand auth: JWT, roles, and the two layers of authorization. |
 | **[docs/CUSTOMER_SUPPORT.md](docs/CUSTOMER_SUPPORT.md)** | The customer-support subsystem: WebSocket chat, SSE agent feed, and outbound webhooks (with RBAC). |
+
+**DevOps & deployment**
+
+| Doc | Read it when |
+|---|---|
+| **[docs/DEVOPS_ONBOARDING.md](docs/DEVOPS_ONBOARDING.md)** | The fresher's path from laptop → local Kubernetes → cloud, in four rungs. **Start here for DevOps.** |
+| **[docs/KUBERNETES_GUIDE.md](docs/KUBERNETES_GUIDE.md)** | Every Kubernetes resource (Deployment, Service, Ingress, HPA, KEDA, …) explained using this repo's manifests. |
+| **[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)** | Ship to AWS — EKS (full walkthrough), plus how ECS and EC2 differ. |
+| **[docs/OBSERVABILITY.md](docs/OBSERVABILITY.md)** | Metrics (Prometheus), logs (Loki), and distributed tracing (Tempo/OTel) — read it, query it, enable it. |
 
 ---
 
@@ -276,6 +287,39 @@ Inside Docker Compose these are set in [docker-compose.yml](docker-compose.yml).
 | `9092` | Kafka (host listener) |
 | `5672` / `15672` | RabbitMQ AMQP / management UI |
 | `8081` | Kafka UI |
+
+---
+
+## Deploy to Kubernetes (EKS / ECS / EC2)
+
+FoodDash is production-deployable: every service emits Prometheus metrics + health
+probes, ships as a small static image, and is described by declarative
+Kustomize manifests with autoscaling and observability.
+
+```bash
+# Render the manifests (what CI validates):
+kubectl kustomize deploy/k8s/overlays/dev
+
+# Local cluster (kind) → cloud (EKS) use the SAME base, different overlay:
+kubectl apply -k deploy/k8s/overlays/dev      # or overlays/prod
+```
+
+What's included under [deploy/](deploy/):
+
+| Area | What | Where |
+|---|---|---|
+| **Workloads** | Deployment + Service + readiness/liveness probes per service | [deploy/k8s/base](deploy/k8s/base/) |
+| **Autoscaling** | HPA (CPU) for the edge/API services; **KEDA** (RabbitMQ depth + Kafka lag) for the queue-driven workers | [api-gateway.yaml](deploy/k8s/base/api-gateway.yaml), [keda.yaml](deploy/k8s/base/keda.yaml) |
+| **Networking** | Ingress (SSE/WebSocket-aware), NetworkPolicies, PodDisruptionBudgets | [ingress.yaml](deploy/k8s/base/ingress.yaml) |
+| **Config** | ConfigMap + Secret template, dev/prod overlays | [overlays/](deploy/k8s/overlays/) |
+| **Observability** | Prometheus + Grafana, Loki + Promtail, Tempo + OTel Collector, ServiceMonitor, dashboard | [deploy/observability](deploy/observability/) |
+| **Infra / IaC** | Postgres/Kafka/RabbitMQ (Helm or managed), Terraform EKS skeleton | [deploy/k8s/infra](deploy/k8s/infra/), [deploy/terraform](deploy/terraform/) |
+| **CI/CD** | Build/test/validate + build-push-deploy (GitHub Actions **and** Jenkins) | [.github/workflows](.github/workflows/), [Jenkinsfile](Jenkinsfile) |
+
+**New to all this?** Follow [docs/DEVOPS_ONBOARDING.md](docs/DEVOPS_ONBOARDING.md) — it
+takes you laptop → local Kubernetes → cloud in four rungs, then
+[docs/KUBERNETES_GUIDE.md](docs/KUBERNETES_GUIDE.md), [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md),
+and [docs/OBSERVABILITY.md](docs/OBSERVABILITY.md).
 
 ---
 

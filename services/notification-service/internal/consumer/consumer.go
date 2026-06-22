@@ -28,7 +28,7 @@ func Start(ctx context.Context, brokers []string, hub *sse.Hub, log *slog.Logger
 			c := kafkabus.NewConsumer(brokers, t, "notification-service")
 			defer c.Close()
 			log.Info("kafka consumer started", "topic", t)
-			err := c.Run(ctx, func(key, value []byte) error {
+			err := c.Run(ctx, func(_ context.Context, key, value []byte) error {
 				var ev statusEvent
 				if err := json.Unmarshal(value, &ev); err != nil {
 					log.Error("bad event", "topic", t, "err", err)

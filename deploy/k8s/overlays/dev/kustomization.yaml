@@ -1,0 +1,44 @@
+# DEV overlay: smaller footprint, local image tags, *.local host.
+#   kubectl apply -k deploy/k8s/overlays/dev
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: fooddash
+
+resources:
+  - ../../base
+
+# Run a single replica of each stateless service in dev to save resources.
+patches:
+  - target: { kind: Deployment, name: api-gateway }
+    patch: |
+      - { op: replace, path: /spec/replicas, value: 1 }
+  - target: { kind: Deployment, name: user-service }
+    patch: |
+      - { op: replace, path: /spec/replicas, value: 1 }
+  - target: { kind: Deployment, name: restaurant-service }
+    patch: |
+      - { op: replace, path: /spec/replicas, value: 1 }
+  # Relax the HPA floor to 1 in dev so it doesn't fight the replica patch.
+  - target: { kind: HorizontalPodAutoscaler, name: api-gateway }
+    patch: |
+      - { op: replace, path: /spec/minReplicas, value: 1 }
+  - target: { kind: HorizontalPodAutoscaler, name: user-service }
+    patch: |
+      - { op: replace, path: /spec/minReplicas, value: 1 }
+  - target: { kind: HorizontalPodAutoscaler, name: restaurant-service }
+    patch: |
+      - { op: replace, path: /spec/minReplicas, value: 1 }
+
+images:
+  - name: fooddash/api-gateway
+    newName: fooddash/api-gateway
+    newTag: dev
+  - name: fooddash/user-service
+    newTag: dev
+  - name: fooddash/restaurant-service
+    newTag: dev
+  - name: fooddash/order-service
+    newTag: dev
+  - name: fooddash/notification-service
+    newTag: dev

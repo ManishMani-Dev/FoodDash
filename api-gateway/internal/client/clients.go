@@ -3,10 +3,12 @@
 package client
 
 import (
+	"go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
 
 	"github.com/example/fooddash/pkg/discovery"
+	"github.com/example/fooddash/pkg/observability"
 	"github.com/example/fooddash/proto/orderpb"
 	"github.com/example/fooddash/proto/restaurantpb"
 	"github.com/example/fooddash/proto/userpb"
@@ -26,6 +28,8 @@ func Dial(userAddr, restaurantAddr, orderAddr string) (*Clients, error) {
 		return grpc.NewClient(addr,
 			grpc.WithTransportCredentials(insecure.NewCredentials()),
 			grpc.WithDefaultCallOptions(discovery.ClientCodec()),
+			grpc.WithChainUnaryInterceptor(observability.UnaryClientInterceptor()),
+			grpc.WithStatsHandler(otelgrpc.NewClientHandler()), // inject traceparent into gRPC metadata
 		)
 	}
 

@@ -1,0 +1,36 @@
+# Ingress exposes ONLY the api-gateway to the outside world (everything else is
+# ClusterIP / internal). Uses the ingress-nginx controller.
+#
+# The annotations matter for THIS app specifically:
+#   - long read/send timeouts so SSE (/orders/{id}/stream, /support/agent/feed)
+#     and WebSocket (/support/tickets/{id}/chat) connections are not cut off.
+#   - upstream hashing by client so a given browser sticks to one gateway pod
+#     (helps the in-memory WS/SSE hubs).
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: api-gateway
+  namespace: fooddash
+  annotations:
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "3600"
+    nginx.ingress.kubernetes.io/proxy-send-timeout: "3600"
+    nginx.ingress.kubernetes.io/proxy-buffering: "off"      # stream SSE frames immediately
+    nginx.ingress.kubernetes.io/upstream-hash-by: "$remote_addr"
+    # On EKS with cert-manager, uncomment for TLS:
+    # cert-manager.io/cluster-issuer: "letsencrypt-prod"
+spec:
+  ingressClassName: nginx
+  rules:
+    - host: fooddash.local            # override per environment in the overlay
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: api-gateway
+                port:
+                  number: 8080
+  # tls:
+  #   - hosts: ["fooddash.example.com"]
+  #     secretName: fooddash-tls

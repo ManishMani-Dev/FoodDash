@@ -1,0 +1,35 @@
+# Helm values for grafana/loki-stack: Loki (log store) + Promtail (log shipper).
+# Promtail runs as a DaemonSet, tails every pod's stdout, and pushes to Loki.
+# Our services already log structured JSON (pkg/logger), so logs are queryable
+# by service/level/fields in Grafana via LogQL.
+#
+#   helm repo add grafana https://grafana.github.io/helm-charts
+#   helm install loki grafana/loki-stack -n monitoring -f loki-stack.values.yaml
+
+loki:
+  enabled: true
+  persistence:
+    enabled: true
+    size: 5Gi
+
+promtail:
+  enabled: true
+  # Promtail auto-discovers pods and labels each stream with namespace, pod,
+  # container, and app labels — so you can filter {app="order-service"} in Grafana.
+  config:
+    snippets:
+      pipelineStages:
+        - cri: {}
+        # Parse our JSON logs so fields (service, level, msg) become labels/extracted.
+        - json:
+            expressions:
+              level: level
+              service: service
+        - labels:
+            level:
+            service:
+
+grafana:
+  enabled: false   # Grafana comes from kube-prometheus-stack
+prometheus:
+  enabled: false

@@ -1,0 +1,41 @@
+# Helm values for kube-prometheus-stack: Prometheus + Alertmanager + Grafana +
+# the Prometheus Operator (which turns our ServiceMonitor into scrape config).
+#
+#   helm repo add prometheus-community https://prometheus-community.github.io/helm-charts
+#   helm install kube-prometheus-stack prometheus-community/kube-prometheus-stack \
+#     -n monitoring --create-namespace -f kube-prometheus-stack.values.yaml
+
+prometheus:
+  prometheusSpec:
+    # IMPORTANT: by default the operator only selects ServiceMonitors that carry
+    # its own release labels. Setting these to false makes it pick up ANY
+    # ServiceMonitor (including deploy/k8s/base/servicemonitor.yaml).
+    serviceMonitorSelectorNilUsesHelmValues: false
+    podMonitorSelectorNilUsesHelmValues: false
+    ruleSelectorNilUsesHelmValues: false
+    retention: 7d
+    resources:
+      requests: { cpu: "250m", memory: "512Mi" }
+
+grafana:
+  enabled: true
+  adminPassword: "admin"   # change me / use a secret in real environments
+  # Wire Loki (logs) and Tempo (traces) in alongside the default Prometheus
+  # datasource, so a single Grafana correlates metrics ↔ logs ↔ traces.
+  additionalDataSources:
+    - name: Loki
+      type: loki
+      url: http://loki.monitoring.svc.cluster.local:3100
+      access: proxy
+    - name: Tempo
+      type: tempo
+      url: http://tempo.monitoring.svc.cluster.local:3100
+      access: proxy
+      jsonData:
+        # Trace → Logs correlation: jump from a span to its logs in Loki.
+        tracesToLogsV2:
+          datasourceUid: loki
+
+# Label the namespace so our NetworkPolicy (allow-prometheus-scrape) matches.
+# (Apply `kubectl label ns monitoring kubernetes.io/metadata.name=monitoring`
+#  is automatic; we rely on the built-in metadata.name label.)

@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/go-chi/chi/v5"
+	"go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp"
 
 	"github.com/example/fooddash/api-gateway/internal/middleware"
 	"github.com/example/fooddash/pkg/auth"
@@ -53,7 +54,10 @@ func (p *SSEProxy) StreamOrder(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	client := &http.Client{Timeout: 0} // no timeout: it's a long-lived stream
+	client := &http.Client{
+		Timeout:   0,                                            // no timeout: it's a long-lived stream
+		Transport: otelhttp.NewTransport(http.DefaultTransport), // carry the trace to notification-service
+	}
 	resp, err := client.Do(req)
 	if err != nil {
 		httpx.Error(w, http.StatusBadGateway, "notification service unreachable")

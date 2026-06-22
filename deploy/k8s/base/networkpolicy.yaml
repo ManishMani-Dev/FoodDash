@@ -1,0 +1,71 @@
+# NetworkPolicies implement zero-trust networking: by default deny everything,
+# then explicitly allow only the traffic the app needs. Requires a CNI that
+# enforces them (Calico, Cilium; on EKS the VPC CNI + a policy engine).
+---
+# 1. Default-deny all ingress in the namespace.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny-ingress
+  namespace: fooddash
+spec:
+  podSelector: {}
+  policyTypes: [Ingress]
+---
+# 2. Allow the ingress-nginx controller to reach the api-gateway on 8080.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-ingress-to-gateway
+  namespace: fooddash
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: api-gateway
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: ingress-nginx
+      ports:
+        - { protocol: TCP, port: 8080 }
+---
+# 3. Allow internal fooddash pods to call the backend gRPC/HTTP services.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-internal-services
+  namespace: fooddash
+spec:
+  podSelector:
+    matchExpressions:
+      - { key: app.kubernetes.io/component, operator: In, values: [backend, worker] }
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/part-of: fooddash
+      ports:
+        - { protocol: TCP, port: 50051 }
+        - { protocol: TCP, port: 50052 }
+        - { protocol: TCP, port: 50053 }
+        - { protocol: TCP, port: 8090 }
+---
+# 4. Allow Prometheus (monitoring namespace) to scrape the telemetry port on all pods.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-prometheus-scrape
+  namespace: fooddash
+spec:
+  podSelector: {}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: monitoring
+      ports:
+        - { protocol: TCP, port: 9100 }

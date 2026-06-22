@@ -1,0 +1,8 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: fooddash
+  labels:
+    app.kubernetes.io/part-of: fooddash
+    # Lets the kube-prometheus-stack scrape ServiceMonitors in this namespace.
+    monitoring: "true"

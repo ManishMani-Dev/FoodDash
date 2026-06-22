@@ -1,0 +1,22 @@
+# Helm values for grafana/tempo: a distributed-tracing backend. It receives
+# spans over OTLP (from the OTel Collector / instrumented services) and stores
+# them; Grafana's Tempo datasource queries them.
+#
+#   helm repo add grafana https://grafana.github.io/helm-charts
+#   helm install tempo grafana/tempo -n monitoring -f tempo.values.yaml
+
+tempo:
+  # Accept traces over OTLP gRPC (4317) and HTTP (4318) — the standard the OTel
+  # Collector and SDKs speak.
+  receivers:
+    otlp:
+      protocols:
+        grpc:
+          endpoint: 0.0.0.0:4317
+        http:
+          endpoint: 0.0.0.0:4318
+  retention: 24h
+
+persistence:
+  enabled: true
+  size: 5Gi

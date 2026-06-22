@@ -1,4 +1,4 @@
-.PHONY: up down logs demo support-demo tidy build clean
+.PHONY: up down logs demo support-demo tidy build clean k8s-render k8s-deploy-dev k8s-deploy-prod k8s-delete
 
 up:            ## Build and start everything
 	docker compose up --build
@@ -29,3 +29,16 @@ tidy:          ## Regenerate go.sum locally (needs Go + internet)
 
 ps:
 	docker compose ps
+
+# ---- Kubernetes ----
+k8s-render:        ## Render the dev overlay to stdout (what CI validates)
+	kubectl kustomize deploy/k8s/overlays/dev
+
+k8s-deploy-dev:    ## Apply the dev overlay to the current kube context
+	kubectl apply -k deploy/k8s/overlays/dev
+
+k8s-deploy-prod:   ## Apply the prod overlay to the current kube context
+	kubectl apply -k deploy/k8s/overlays/prod
+
+k8s-delete:        ## Remove the dev deployment
+	kubectl delete -k deploy/k8s/overlays/dev

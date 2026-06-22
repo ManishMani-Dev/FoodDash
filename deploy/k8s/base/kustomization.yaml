@@ -1,0 +1,42 @@
+# Kustomize BASE: the full, environment-agnostic set of fooddash resources.
+# Overlays (overlays/dev, overlays/prod) patch this base for each environment.
+#
+#   Render:   kubectl kustomize deploy/k8s/overlays/dev
+#   Apply:    kubectl apply -k deploy/k8s/overlays/dev
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: fooddash
+
+resources:
+  - namespace.yaml
+  - configmap.yaml
+  # secret.yaml is intentionally NOT listed — create it out-of-band (see
+  # secret.example.yaml) or via External Secrets. Overlays may add their own.
+  - api-gateway.yaml
+  - user-service.yaml
+  - restaurant-service.yaml
+  - order-service.yaml
+  - notification-service.yaml
+  - ingress.yaml
+  - pdb.yaml
+  - networkpolicy.yaml
+  - keda.yaml
+  - servicemonitor.yaml
+
+# CI overrides the tag (and registry) of every image with one command:
+#   kustomize edit set image fooddash/api-gateway=$REGISTRY/api-gateway:$SHA
+images:
+  - name: fooddash/api-gateway
+    newTag: latest
+  - name: fooddash/user-service
+    newTag: latest
+  - name: fooddash/restaurant-service
+    newTag: latest
+  - name: fooddash/order-service
+    newTag: latest
+  - name: fooddash/notification-service
+    newTag: latest
+
+commonLabels:
+  app.kubernetes.io/managed-by: kustomize

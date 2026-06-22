@@ -10,7 +10,10 @@ import (
 	"syscall"
 	"time"
 
+	"go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp"
+
 	"github.com/example/fooddash/pkg/logger"
+	"github.com/example/fooddash/pkg/observability"
 	"github.com/example/fooddash/services/notification-service/internal/consumer"
 	"github.com/example/fooddash/services/notification-service/internal/sse"
 )
@@ -24,8 +27,15 @@ func env(k, d string) string {
 
 func main() {
 	log := logger.New("notification-service")
+	observability.Init("notification-service")
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
+	observability.StartTelemetry(ctx, env("TELEMETRY_ADDR", ":9100"), log)
+	if shutdown, err := observability.StartTracing(ctx, "notification-service", env("OTEL_EXPORTER_OTLP_ENDPOINT", "")); err != nil {
+		log.Error("tracing init failed", "err", err)
+	} else {
+		defer func() { _ = shutdown(context.Background()) }()
+	}
 
 	hub := sse.NewHub()
 
@@ -79,7 +89,8 @@ func main() {
 	})
 
 	addr := env("HTTP_ADDR", ":8090")
-	srv := &http.Server{Addr: addr, Handler: mux}
+	srv := &http.Server{Addr: addr, Handler: otelhttp.NewHandler(observability.HTTPMiddleware(mux), "notification-service")}
+	observability.SetReady(true)
 	go func() {
 		log.Info("notification-service SSE listening", "addr", addr)
 		if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {

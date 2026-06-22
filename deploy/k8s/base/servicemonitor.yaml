@@ -1,0 +1,24 @@
+# A single ServiceMonitor tells the Prometheus Operator (kube-prometheus-stack)
+# to scrape /metrics on the `telemetry` port of every fooddash Service. The
+# Operator turns this into actual Prometheus scrape config automatically.
+#
+# Requires the Prometheus Operator CRDs (installed by kube-prometheus-stack).
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: fooddash
+  namespace: fooddash
+  labels:
+    # kube-prometheus-stack's default release selects ServiceMonitors with this
+    # label. Adjust to match your `release` name if different.
+    release: kube-prometheus-stack
+spec:
+  namespaceSelector:
+    matchNames: [fooddash]
+  selector:
+    matchLabels:
+      app.kubernetes.io/part-of: fooddash
+  endpoints:
+    - port: telemetry      # the named Service port that exposes :9100
+      path: /metrics
+      interval: 15s

@@ -1,0 +1,86 @@
+# KEDA (Kubernetes Event-Driven Autoscaling) scales workers on QUEUE DEPTH and
+# CONSUMER LAG instead of CPU. This is the right signal for message-driven
+# microservices: a backlog of work should add workers even if CPU looks idle
+# (workers are often I/O-bound, so CPU-based HPA reacts too late).
+#
+# Requires the KEDA operator installed in the cluster:
+#   helm repo add kedacore https://kedacore.github.io/charts
+#   helm install keda kedacore/keda -n keda --create-namespace
+---
+# How KEDA authenticates to RabbitMQ. It reads the AMQP URI (with credentials)
+# from our Secret, so the connection string is never in plain manifests.
+apiVersion: keda.sh/v1alpha1
+kind: TriggerAuthentication
+metadata:
+  name: rabbitmq-auth
+  namespace: fooddash
+spec:
+  secretTargetRef:
+    - parameter: host
+      name: fooddash-secrets
+      key: RABBITMQ_URL
+---
+# order-service runs the RabbitMQ workers (driver.assign + notify.send). Scale it
+# on the depth of those queues: when orders pile up, KEDA adds pods (competing
+# consumers); when the queues drain, it scales back to 1 (and can go to 0 with
+# `minReplicaCount: 0`, though we keep 1 so the gRPC server is always available).
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata:
+  name: order-service
+  namespace: fooddash
+spec:
+  scaleTargetRef:
+    name: order-service          # the Deployment to scale
+  minReplicaCount: 1
+  maxReplicaCount: 20
+  pollingInterval: 15            # how often KEDA checks the queue (seconds)
+  cooldownPeriod: 120            # wait this long after the last trigger before scaling in
+  advanced:
+    horizontalPodAutoscalerConfig:
+      behavior:
+        scaleDown:
+          stabilizationWindowSeconds: 120
+  triggers:
+    - type: rabbitmq
+      metadata:
+        protocol: amqp
+        queueName: driver.assign
+        mode: QueueLength          # scale so each pod handles ~`value` messages
+        value: "5"
+      authenticationRef:
+        name: rabbitmq-auth
+    - type: rabbitmq
+      metadata:
+        protocol: amqp
+        queueName: notify.send
+        mode: QueueLength
+        value: "20"
+      authenticationRef:
+        name: rabbitmq-auth
+---
+# notification-service is a Kafka consumer. Scale it on CONSUMER GROUP LAG — how
+# far behind the topic head it is. NOTE: keep maxReplicaCount modest and be aware
+# of the in-memory SSE-hub caveat (a fanned-out replica only serves clients
+# connected to it). For true horizontal SSE you'd add a shared pub/sub; see
+# docs/DEPLOYMENT.md.
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata:
+  name: notification-service
+  namespace: fooddash
+spec:
+  scaleTargetRef:
+    name: notification-service
+  minReplicaCount: 1
+  maxReplicaCount: 6
+  pollingInterval: 15
+  cooldownPeriod: 120
+  triggers:
+    - type: kafka
+      metadata:
+        bootstrapServers: kafka:9092
+        consumerGroup: notification-service
+        topic: order.status_changed
+        lagThreshold: "50"        # add a pod per ~50 messages of lag
+        offsetResetPolicy: latest

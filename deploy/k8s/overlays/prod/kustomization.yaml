@@ -1,0 +1,40 @@
+# PROD overlay: more replicas, bigger resource floors, real hostname, images
+# pulled from your registry (set ${REGISTRY} via CI: see .github/workflows).
+#   kubectl apply -k deploy/k8s/overlays/prod
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: fooddash
+
+resources:
+  - ../../base
+
+patches:
+  # Bump the gateway HPA ceiling for production traffic.
+  - target: { kind: HorizontalPodAutoscaler, name: api-gateway }
+    patch: |
+      - { op: replace, path: /spec/minReplicas, value: 3 }
+      - { op: replace, path: /spec/maxReplicas, value: 20 }
+  # Point the Ingress at the real hostname + enable TLS via cert-manager.
+  - target: { kind: Ingress, name: api-gateway }
+    patch: |
+      - op: replace
+        path: /spec/rules/0/host
+        value: fooddash.example.com
+      - op: add
+        path: /metadata/annotations/cert-manager.io~1cluster-issuer
+        value: letsencrypt-prod
+
+# In CI these names are rewritten to your ECR/GHCR registry + commit SHA:
+#   kustomize edit set image fooddash/api-gateway=$REGISTRY/api-gateway:$GIT_SHA
+images:
+  - name: fooddash/api-gateway
+    newTag: stable
+  - name: fooddash/user-service
+    newTag: stable
+  - name: fooddash/restaurant-service
+    newTag: stable
+  - name: fooddash/order-service
+    newTag: stable
+  - name: fooddash/notification-service
+    newTag: stable
