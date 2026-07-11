@@ -11,16 +11,16 @@ import (
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
 
-	"github.com/example/fooddash/pkg/discovery"
-	"github.com/example/fooddash/pkg/kafkabus"
-	"github.com/example/fooddash/pkg/logger"
-	"github.com/example/fooddash/pkg/rabbitmq"
-	"github.com/example/fooddash/proto/orderpb"
-	"github.com/example/fooddash/proto/restaurantpb"
-	"github.com/example/fooddash/services/order-service/internal/config"
-	"github.com/example/fooddash/services/order-service/internal/handler"
-	"github.com/example/fooddash/services/order-service/internal/repository"
-	"github.com/example/fooddash/services/order-service/internal/service"
+	"github.com/ManishMani-Dev/FoodDash/pkg/discovery"
+	"github.com/ManishMani-Dev/FoodDash/pkg/kafkabus"
+	"github.com/ManishMani-Dev/FoodDash/pkg/logger"
+	"github.com/ManishMani-Dev/FoodDash/pkg/rabbitmq"
+	"github.com/ManishMani-Dev/FoodDash/proto/orderpb"
+	"github.com/ManishMani-Dev/FoodDash/proto/restaurantpb"
+	"github.com/ManishMani-Dev/FoodDash/services/order-service/internal/config"
+	"github.com/ManishMani-Dev/FoodDash/services/order-service/internal/handler"
+	"github.com/ManishMani-Dev/FoodDash/services/order-service/internal/repository"
+	"github.com/ManishMani-Dev/FoodDash/services/order-service/internal/service"
 )
 
 func main() {

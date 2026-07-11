@@ -9,12 +9,12 @@ import (
 
 	"google.golang.org/grpc"
 
-	"github.com/example/fooddash/pkg/discovery"
-	"github.com/example/fooddash/pkg/logger"
-	"github.com/example/fooddash/proto/restaurantpb"
-	"github.com/example/fooddash/services/restaurant-service/internal/config"
-	"github.com/example/fooddash/services/restaurant-service/internal/repository"
-	"github.com/example/fooddash/services/restaurant-service/internal/service"
+	"github.com/ManishMani-Dev/FoodDash/pkg/discovery"
+	"github.com/ManishMani-Dev/FoodDash/pkg/logger"
+	"github.com/ManishMani-Dev/FoodDash/proto/restaurantpb"
+	"github.com/ManishMani-Dev/FoodDash/services/restaurant-service/internal/config"
+	"github.com/ManishMani-Dev/FoodDash/services/restaurant-service/internal/repository"
+	"github.com/ManishMani-Dev/FoodDash/services/restaurant-service/internal/service"
 )
 
 func main() {

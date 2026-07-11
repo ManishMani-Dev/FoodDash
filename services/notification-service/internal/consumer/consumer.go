@@ -7,8 +7,8 @@ import (
 	"encoding/json"
 	"log/slog"
 
-	"github.com/example/fooddash/pkg/kafkabus"
-	"github.com/example/fooddash/services/notification-service/internal/sse"
+	"github.com/ManishMani-Dev/FoodDash/pkg/kafkabus"
+	"github.com/ManishMani-Dev/FoodDash/services/notification-service/internal/sse"
 )
 
 // statusEvent matches order-service's events.OrderStatusChanged / OrderPlaced

@@ -10,14 +10,14 @@ import (
 
 	"google.golang.org/grpc"
 
-	"github.com/example/fooddash/pkg/auth"
-	"github.com/example/fooddash/pkg/discovery"
-	"github.com/example/fooddash/pkg/logger"
-	"github.com/example/fooddash/proto/userpb"
-	"github.com/example/fooddash/services/user-service/internal/config"
-	"github.com/example/fooddash/services/user-service/internal/handler"
-	"github.com/example/fooddash/services/user-service/internal/repository"
-	"github.com/example/fooddash/services/user-service/internal/service"
+	"github.com/ManishMani-Dev/FoodDash/pkg/auth"
+	"github.com/ManishMani-Dev/FoodDash/pkg/discovery"
+	"github.com/ManishMani-Dev/FoodDash/pkg/logger"
+	"github.com/ManishMani-Dev/FoodDash/proto/userpb"
+	"github.com/ManishMani-Dev/FoodDash/services/user-service/internal/config"
+	"github.com/ManishMani-Dev/FoodDash/services/user-service/internal/handler"
+	"github.com/ManishMani-Dev/FoodDash/services/user-service/internal/repository"
+	"github.com/ManishMani-Dev/FoodDash/services/user-service/internal/service"
 )
 
 func main() {

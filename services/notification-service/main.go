@@ -10,9 +10,9 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/example/fooddash/pkg/logger"
-	"github.com/example/fooddash/services/notification-service/internal/consumer"
-	"github.com/example/fooddash/services/notification-service/internal/sse"
+	"github.com/ManishMani-Dev/FoodDash/pkg/logger"
+	"github.com/ManishMani-Dev/FoodDash/services/notification-service/internal/consumer"
+	"github.com/ManishMani-Dev/FoodDash/services/notification-service/internal/sse"
 )
 
 func env(k, d string) string {

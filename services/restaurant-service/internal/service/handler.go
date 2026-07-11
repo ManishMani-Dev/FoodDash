@@ -7,8 +7,8 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
-	"github.com/example/fooddash/proto/restaurantpb"
-	"github.com/example/fooddash/services/restaurant-service/internal/repository"
+	"github.com/ManishMani-Dev/FoodDash/proto/restaurantpb"
+	"github.com/ManishMani-Dev/FoodDash/services/restaurant-service/internal/repository"
 )
 
 // Handler implements restaurantpb.RestaurantServiceServer directly. For this

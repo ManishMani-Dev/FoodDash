@@ -9,12 +9,12 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/example/fooddash/pkg/kafkabus"
-	"github.com/example/fooddash/pkg/rabbitmq"
-	"github.com/example/fooddash/proto/restaurantpb"
-	"github.com/example/fooddash/services/order-service/internal/events"
-	"github.com/example/fooddash/services/order-service/internal/model"
-	"github.com/example/fooddash/services/order-service/internal/repository"
+	"github.com/ManishMani-Dev/FoodDash/pkg/kafkabus"
+	"github.com/ManishMani-Dev/FoodDash/pkg/rabbitmq"
+	"github.com/ManishMani-Dev/FoodDash/proto/restaurantpb"
+	"github.com/ManishMani-Dev/FoodDash/services/order-service/internal/events"
+	"github.com/ManishMani-Dev/FoodDash/services/order-service/internal/model"
+	"github.com/ManishMani-Dev/FoodDash/services/order-service/internal/repository"
 )
 
 var (

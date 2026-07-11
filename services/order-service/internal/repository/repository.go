@@ -7,7 +7,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/example/fooddash/services/order-service/internal/model"
+	"github.com/ManishMani-Dev/FoodDash/services/order-service/internal/model"
 )
 
 var ErrNotFound = errors.New("order not found")

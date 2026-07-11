@@ -7,10 +7,10 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
-	"github.com/example/fooddash/proto/orderpb"
-	"github.com/example/fooddash/services/order-service/internal/model"
-	"github.com/example/fooddash/services/order-service/internal/repository"
-	"github.com/example/fooddash/services/order-service/internal/service"
+	"github.com/ManishMani-Dev/FoodDash/proto/orderpb"
+	"github.com/ManishMani-Dev/FoodDash/services/order-service/internal/model"
+	"github.com/ManishMani-Dev/FoodDash/services/order-service/internal/repository"
+	"github.com/ManishMani-Dev/FoodDash/services/order-service/internal/service"
 )
 
 type GRPCHandler struct {

@@ -7,9 +7,9 @@ import (
 	"math/rand"
 	"time"
 
-	"github.com/example/fooddash/pkg/rabbitmq"
-	"github.com/example/fooddash/services/order-service/internal/events"
-	"github.com/example/fooddash/services/order-service/internal/model"
+	"github.com/ManishMani-Dev/FoodDash/pkg/rabbitmq"
+	"github.com/ManishMani-Dev/FoodDash/services/order-service/internal/events"
+	"github.com/ManishMani-Dev/FoodDash/services/order-service/internal/model"
 )
 
 // Workers consume RabbitMQ task queues. This demonstrates the "task queue"

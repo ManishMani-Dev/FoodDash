@@ -7,8 +7,8 @@ import (
 	"github.com/google/uuid"
 	"golang.org/x/crypto/bcrypt"
 
-	"github.com/example/fooddash/pkg/auth"
-	"github.com/example/fooddash/services/user-service/internal/repository"
+	"github.com/ManishMani-Dev/FoodDash/pkg/auth"
+	"github.com/ManishMani-Dev/FoodDash/services/user-service/internal/repository"
 )
 
 var (

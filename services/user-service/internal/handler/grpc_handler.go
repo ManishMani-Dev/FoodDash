@@ -7,9 +7,9 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
-	"github.com/example/fooddash/proto/userpb"
-	"github.com/example/fooddash/services/user-service/internal/repository"
-	"github.com/example/fooddash/services/user-service/internal/service"
+	"github.com/ManishMani-Dev/FoodDash/proto/userpb"
+	"github.com/ManishMani-Dev/FoodDash/services/user-service/internal/repository"
+	"github.com/ManishMani-Dev/FoodDash/services/user-service/internal/service"
 )
 
 // GRPCHandler adapts the gRPC contract to the service layer. It translates
