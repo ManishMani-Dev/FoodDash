@@ -2,7 +2,7 @@ syntax = "proto3";
 
 package order;
 
-option go_package = "github.com/example/fooddash/proto/orderpb";
+option go_package = "github.com/ManishMani-Dev/FoodDash/proto/orderpb";
 
 service OrderService {
   rpc PlaceOrder(PlaceOrderRequest) returns (Order);

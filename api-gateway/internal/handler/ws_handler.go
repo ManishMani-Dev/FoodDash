@@ -10,7 +10,7 @@ import (
 	"github.com/coder/websocket"
 	"github.com/go-chi/chi/v5"
 
-	"github.com/example/fooddash/api-gateway/internal/middleware"
+	"github.com/ManishMani-Dev/FoodDash/api-gateway/internal/middleware"
 )
 
 // WSHub keeps the latest driver location per order and fans it out to any

@@ -1,4 +1,4 @@
-module github.com/example/fooddash
+module github.com/ManishMani-Dev/FoodDash
 
 go 1.25.0
 

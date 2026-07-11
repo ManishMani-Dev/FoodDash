@@ -6,10 +6,10 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	"github.com/example/fooddash/api-gateway/internal/client"
-	"github.com/example/fooddash/pkg/httpx"
-	"github.com/example/fooddash/proto/restaurantpb"
-	"github.com/example/fooddash/proto/userpb"
+	"github.com/ManishMani-Dev/FoodDash/api-gateway/internal/client"
+	"github.com/ManishMani-Dev/FoodDash/pkg/httpx"
+	"github.com/ManishMani-Dev/FoodDash/proto/restaurantpb"
+	"github.com/ManishMani-Dev/FoodDash/proto/userpb"
 )
 
 // Handler turns REST requests into gRPC calls against the backend services.

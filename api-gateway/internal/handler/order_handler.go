@@ -8,10 +8,10 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
-	"github.com/example/fooddash/api-gateway/internal/middleware"
-	"github.com/example/fooddash/pkg/auth"
-	"github.com/example/fooddash/pkg/httpx"
-	"github.com/example/fooddash/proto/orderpb"
+	"github.com/ManishMani-Dev/FoodDash/api-gateway/internal/middleware"
+	"github.com/ManishMani-Dev/FoodDash/pkg/auth"
+	"github.com/ManishMani-Dev/FoodDash/pkg/httpx"
+	"github.com/ManishMani-Dev/FoodDash/proto/orderpb"
 )
 
 // ---- Orders (customer) ----

@@ -8,7 +8,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/example/fooddash/pkg/httpx"
+	"github.com/ManishMani-Dev/FoodDash/pkg/httpx"
 )
 
 // Logger logs every request with method, path, status, and duration.

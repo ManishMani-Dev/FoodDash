@@ -2,7 +2,7 @@ syntax = "proto3";
 
 package user;
 
-option go_package = "github.com/example/fooddash/proto/userpb";
+option go_package = "github.com/ManishMani-Dev/FoodDash/proto/userpb";
 
 service UserService {
   rpc Signup(SignupRequest) returns (AuthResponse);

@@ -2,7 +2,7 @@ syntax = "proto3";
 
 package restaurant;
 
-option go_package = "github.com/example/fooddash/proto/restaurantpb";
+option go_package = "github.com/ManishMani-Dev/FoodDash/proto/restaurantpb";
 
 service RestaurantService {
   rpc ListRestaurants(ListRestaurantsRequest) returns (ListRestaurantsResponse);

@@ -9,9 +9,9 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	"github.com/example/fooddash/api-gateway/internal/middleware"
-	"github.com/example/fooddash/pkg/auth"
-	"github.com/example/fooddash/pkg/httpx"
+	"github.com/ManishMani-Dev/FoodDash/api-gateway/internal/middleware"
+	"github.com/ManishMani-Dev/FoodDash/pkg/auth"
+	"github.com/ManishMani-Dev/FoodDash/pkg/httpx"
 )
 
 // SSEProxy streams order-status events from the notification-service to the

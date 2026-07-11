@@ -7,8 +7,8 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	"github.com/example/fooddash/api-gateway/internal/middleware"
-	"github.com/example/fooddash/pkg/auth"
+	"github.com/ManishMani-Dev/FoodDash/api-gateway/internal/middleware"
+	"github.com/ManishMani-Dev/FoodDash/pkg/auth"
 )
 
 // Router builds the full HTTP surface of the gateway. Read this file top to

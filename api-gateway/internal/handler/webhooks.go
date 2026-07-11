@@ -16,7 +16,7 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
 
-	"github.com/example/fooddash/pkg/httpx"
+	"github.com/ManishMani-Dev/FoodDash/pkg/httpx"
 )
 
 // Webhook event names. External systems subscribe to these to receive a signed

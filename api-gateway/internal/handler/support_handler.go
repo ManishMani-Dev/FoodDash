@@ -12,9 +12,9 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
 
-	"github.com/example/fooddash/api-gateway/internal/middleware"
-	"github.com/example/fooddash/pkg/auth"
-	"github.com/example/fooddash/pkg/httpx"
+	"github.com/ManishMani-Dev/FoodDash/api-gateway/internal/middleware"
+	"github.com/ManishMani-Dev/FoodDash/pkg/auth"
+	"github.com/ManishMani-Dev/FoodDash/pkg/httpx"
 )
 
 // SupportHub is the customer-support subsystem. It demonstrates all three

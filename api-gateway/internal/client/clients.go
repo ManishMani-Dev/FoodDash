@@ -6,10 +6,10 @@ import (
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
 
-	"github.com/example/fooddash/pkg/discovery"
-	"github.com/example/fooddash/proto/orderpb"
-	"github.com/example/fooddash/proto/restaurantpb"
-	"github.com/example/fooddash/proto/userpb"
+	"github.com/ManishMani-Dev/FoodDash/pkg/discovery"
+	"github.com/ManishMani-Dev/FoodDash/proto/orderpb"
+	"github.com/ManishMani-Dev/FoodDash/proto/restaurantpb"
+	"github.com/ManishMani-Dev/FoodDash/proto/userpb"
 )
 
 type Clients struct {
